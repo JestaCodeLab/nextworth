@@ -1,10 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, SESSION_INVALID_EVENT } from "@/lib/api";
 import type { SessionUser } from "@/lib/types";
 
-const WARNING_LEAD_MS = 5 * 60 * 1000;
+const WARNING_LEAD_MS = 60 * 1000;
+// Matches the API's SESSION_IDLE_MS (utils/jwt.ts).
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+// While the user is active, renew at most this often.
+const RENEW_EVERY_MS = 30 * 1000;
+const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "scroll", "touchstart"] as const;
 
 interface SessionState {
   user: SessionUser | null;
@@ -51,32 +56,77 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setState({ user: null, loading: false, expiresAt: null, showExpiryWarning: false });
   }, [clearTimers]);
 
-  // Schedules the "5 minutes left" warning and a hard auto-logout at the
-  // token's real expiry — so the UI stops silently pretending the user is
-  // still signed in once the session cookie is actually dead.
+  // Schedules the "1 minute left" warning and the sign-out. Both first ask the
+  // server for the real expiry (which doesn't renew it), because another tab
+  // may have kept the shared session alive.
   useEffect(() => {
     clearTimers();
-    if (!state.expiresAt) return;
+    const expiresAt = state.expiresAt;
+    if (!expiresAt) return;
+    let cancelled = false;
 
-    const msUntilExpiry = state.expiresAt - Date.now();
-    if (msUntilExpiry <= 0) {
-      logout();
-      return;
+    async function renewedElsewhere() {
+      try {
+        const data = await apiFetch<{ expiresAt?: string }>("/auth/me");
+        const latest = toEpochMs(data.expiresAt);
+        if (cancelled || !latest || latest <= expiresAt!) return false;
+        setState((s) => ({ ...s, expiresAt: latest, showExpiryWarning: false }));
+        return true;
+      } catch {
+        return false;
+      }
     }
 
-    const msUntilWarning = msUntilExpiry - WARNING_LEAD_MS;
-    if (msUntilWarning <= 0) {
-      setState((s) => (s.showExpiryWarning ? s : { ...s, showExpiryWarning: true }));
-    } else {
-      warningTimer.current = setTimeout(() => {
-        setState((s) => ({ ...s, showExpiryWarning: true }));
-      }, msUntilWarning);
-    }
+    const msUntilExpiry = expiresAt - Date.now();
 
-    expiryTimer.current = setTimeout(logout, msUntilExpiry);
+    warningTimer.current = setTimeout(async () => {
+      if (!(await renewedElsewhere()) && !cancelled) setState((s) => ({ ...s, showExpiryWarning: true }));
+    }, Math.max(0, msUntilExpiry - WARNING_LEAD_MS));
 
-    return clearTimers;
+    expiryTimer.current = setTimeout(async () => {
+      if (!(await renewedElsewhere()) && !cancelled) logout();
+    }, Math.max(0, msUntilExpiry));
+
+    return () => {
+      cancelled = true;
+      clearTimers();
+    };
   }, [state.expiresAt, clearTimers, logout]);
+
+  // Renews the session while the user is actually using the page. Stops once
+  // the warning is up, so only "Stay logged in" dismisses it.
+  const renewing = useRef(false);
+  useEffect(() => {
+    const expiresAt = state.expiresAt;
+    if (!expiresAt || state.showExpiryWarning) return;
+
+    async function onActivity() {
+      const remaining = expiresAt! - Date.now();
+      if (renewing.current || remaining <= 0 || remaining > IDLE_TIMEOUT_MS - RENEW_EVERY_MS) return;
+      renewing.current = true;
+      try {
+        const data = await apiFetch<{ expiresAt?: string }>("/auth/refresh", { method: "POST" });
+        setState((s) => (s.user ? { ...s, expiresAt: toEpochMs(data.expiresAt) } : s));
+      } catch {
+        // an ended session is handled by SESSION_INVALID_EVENT; anything else retries on the next activity
+      } finally {
+        renewing.current = false;
+      }
+    }
+
+    const options = { capture: true, passive: true };
+    ACTIVITY_EVENTS.forEach((event) => window.addEventListener(event, onActivity, options));
+    return () => ACTIVITY_EVENTS.forEach((event) => window.removeEventListener(event, onActivity, options));
+  }, [state.expiresAt, state.showExpiryWarning]);
+
+  useEffect(() => {
+    function onSessionInvalid() {
+      clearTimers();
+      setState({ user: null, loading: false, expiresAt: null, showExpiryWarning: false });
+    }
+    window.addEventListener(SESSION_INVALID_EVENT, onSessionInvalid);
+    return () => window.removeEventListener(SESSION_INVALID_EVENT, onSessionInvalid);
+  }, [clearTimers]);
 
   useEffect(() => {
     let cancelled = false;

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { IconInput, PasswordInput } from "@/components/auth/icon-input";
 import { SocialButtons } from "@/components/auth/social-buttons";
+import { LoginCodeStep, type LoginChallenge } from "@/components/auth/login-code-step";
 import { apiFetch, ApiError } from "@/lib/api";
 import { onboardingStepPath } from "@/lib/onboarding";
 import { useSession } from "@/hooks/use-session";
@@ -20,6 +21,7 @@ export function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
 
   const canSubmit = Boolean(email && password);
 
@@ -29,23 +31,41 @@ export function SignInForm() {
 
     setSubmitting(true);
     try {
-      const { user } = await apiFetch<{ user: SessionUser }>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-      await refresh();
-      if (user.role === "admin") {
-        router.push("/admin");
-      } else if (user.role === "merchant") {
-        router.push(user.merchantContactVerified ? "/merchant/redeem" : "/merchant-verify-contact");
-      } else {
-        router.push(onboardingStepPath(user.onboardingStep));
-      }
+      setChallenge(
+        await apiFetch<LoginChallenge>("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        }),
+      );
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleVerified(user: SessionUser) {
+    await refresh();
+    if (user.role === "admin") {
+      router.push("/admin");
+    } else if (user.role === "merchant") {
+      router.push(user.merchantContactVerified ? "/merchant/redeem" : "/merchant-verify-contact");
+    } else {
+      router.push(onboardingStepPath(user.onboardingStep));
+    }
+  }
+
+  if (challenge) {
+    return (
+      <LoginCodeStep
+        challenge={challenge}
+        onVerified={handleVerified}
+        onBack={() => {
+          setChallenge(null);
+          setPassword("");
+        }}
+      />
+    );
   }
 
   return (

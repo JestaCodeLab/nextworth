@@ -22,7 +22,7 @@ function formatCountdown(ms: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** Mounted once at the app root — warns 5 minutes before the session token expires, with a live countdown. */
+/** Mounted once at the app root — warns 1 minute before an idle session expires, with a live countdown. */
 export function SessionExpiryModal() {
   const { user, showExpiryWarning, expiresAt, extendSession, logout } = useSession();
   const router = useRouter();

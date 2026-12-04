@@ -1,5 +1,7 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+export const SESSION_INVALID_EVENT = "nxw:session-invalid";
+
 export class ApiError extends Error {
   status: number;
   details?: unknown;
@@ -33,6 +35,11 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
       details = await res.json();
     } catch {
       // no JSON body
+    }
+    // Lets SessionProvider drop a session the server has ended (idle, or a
+    // changed browser/IP) as soon as any request discovers it.
+    if ((details as { code?: string })?.code === "SESSION_INVALID") {
+      window.dispatchEvent(new Event(SESSION_INVALID_EVENT));
     }
     throw new ApiError(
       (details as { error?: string })?.error ?? `Request failed with status ${res.status}`,

@@ -93,7 +93,7 @@ export function MerchantsMap({
   merchants: MapMerchant[];
   defaultCenter?: [number, number];
   defaultZoom?: number;
-  /** When true, stay focused on defaultCenter/defaultZoom instead of auto-fitting to markers — used when we already know the member's market (e.g. Accra for Ghana, London for the UK). */
+  /** When true, stay focused on defaultCenter/defaultZoom instead of auto-fitting to markers — used when a single market is selected (e.g. Accra for Ghana, London for the UK). */
   lockToDefaultView?: boolean;
 }) {
   const mapRef = useRef<MapRef>(null);
@@ -132,6 +132,15 @@ export function MerchantsMap({
     return [...withCoords, ...jittered];
   }, [merchants]);
 
+  const [defaultLat, defaultLng] = defaultCenter;
+
+  // initialViewState only applies on mount, so a later change of focus (e.g.
+  // switching market) has to move the camera explicitly.
+  useEffect(() => {
+    if (!lockToDefaultView) return;
+    mapRef.current?.easeTo({ center: [defaultLng, defaultLat], zoom: defaultZoom });
+  }, [defaultLat, defaultLng, defaultZoom, lockToDefaultView]);
+
   useEffect(() => {
     if (lockToDefaultView) return;
     const map = mapRef.current;
@@ -154,7 +163,6 @@ export function MerchantsMap({
   }, [located, lockToDefaultView]);
 
   const openMerchant = openMerchantId ? located.find((m) => m.id === openMerchantId) : undefined;
-  const [defaultLat, defaultLng] = defaultCenter;
 
   return (
     <div className="h-full w-full overflow-hidden rounded-xl ring-1 ring-foreground/10">

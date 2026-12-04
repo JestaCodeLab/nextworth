@@ -435,9 +435,9 @@ export default function FindMerchantsPage() {
           <div className="h-140 lg:sticky lg:top-20 lg:h-[calc(100vh-9rem)]">
             <MerchantsMap
               merchants={mapMerchants}
-              defaultCenter={user?.country ? MARKET_DEFAULT_VIEW[user.country] : undefined}
-              defaultZoom={user?.country ? 13 : undefined}
-              lockToDefaultView={Boolean(user?.country)}
+              defaultCenter={marketFilter !== "all" ? MARKET_DEFAULT_VIEW[marketFilter] : undefined}
+              defaultZoom={marketFilter !== "all" ? 13 : undefined}
+              lockToDefaultView={marketFilter !== "all"}
             />
           </div>
           {filteredMerchants.length === 0 ? (
