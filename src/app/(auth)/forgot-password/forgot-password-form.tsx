@@ -5,15 +5,18 @@ import Link from "next/link";
 import { toast } from "react-toastify";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Turnstile, TURNSTILE_ENABLED } from "@/components/auth/turnstile";
 import { Label } from "@/components/ui/label";
 import { IconInput } from "@/components/auth/icon-input";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const canSubmit = Boolean(email) && (!TURNSTILE_ENABLED || Boolean(turnstileToken));
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!email) return;
+    if (!canSubmit) return;
     toast.info("Password reset isn't wired up yet in this build — this screen is a placeholder for that flow.");
   }
 
@@ -37,7 +40,8 @@ export function ForgotPasswordForm() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-        <Button type="submit" className="h-11 w-full text-base font-semibold" disabled={!email}>
+        <Turnstile onToken={setTurnstileToken} />
+        <Button type="submit" className="h-11 w-full text-base font-semibold" disabled={!canSubmit}>
           Send Reset Link
         </Button>
       </form>

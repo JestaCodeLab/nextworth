@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { User, Mail, Phone, Check, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Turnstile, TURNSTILE_ENABLED } from "@/components/auth/turnstile";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IconInput, PasswordInput } from "@/components/auth/icon-input";
@@ -34,14 +35,17 @@ export function SignUpForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   const passwordValid = passwordRules.every((rule) => rule.test(password));
   const step1Valid = Boolean(firstName.trim() && lastName.trim() && email.trim() && phone.trim());
   const step2Valid = Boolean(passwordValid && confirmPassword && password === confirmPassword && agreed);
+  const humanChecked = (!TURNSTILE_ENABLED || Boolean(turnstileToken));
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!step1Valid || !step2Valid) return;
+    if (!step1Valid || !step2Valid || !humanChecked) return;
 
     setSubmitting(true);
     try {
@@ -52,6 +56,7 @@ export function SignUpForm() {
           email,
           password,
           phone,
+          turnstileToken,
         }),
       });
       await refresh();
@@ -61,6 +66,7 @@ export function SignUpForm() {
       toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
+      setTurnstileKey((k) => k + 1);
     }
   }
 
@@ -190,12 +196,14 @@ export function SignUpForm() {
               </span>
             </label>
 
+            <Turnstile key={turnstileKey} onToken={setTurnstileToken} />
+
             <div className="flex gap-3">
               <Button type="button" variant="outline" className="h-11 gap-1.5" onClick={() => setStep(1)}>
                 <ChevronLeft className="h-4 w-4" />
                 Back
               </Button>
-              <Button type="submit" className="h-11 flex-1 text-base font-semibold" disabled={submitting || !step2Valid}>
+              <Button type="submit" className="h-11 flex-1 text-base font-semibold" disabled={submitting || !step2Valid || !humanChecked}>
                 {submitting ? "Creating account..." : "Create Account"}
               </Button>
             </div>

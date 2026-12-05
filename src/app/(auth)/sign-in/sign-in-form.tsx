@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Turnstile, TURNSTILE_ENABLED } from "@/components/auth/turnstile";
 import { Label } from "@/components/ui/label";
 import { IconInput, PasswordInput } from "@/components/auth/icon-input";
 import { SocialButtons } from "@/components/auth/social-buttons";
@@ -21,9 +22,11 @@ export function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileKey, setTurnstileKey] = useState(0);
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
 
-  const canSubmit = Boolean(email && password);
+  const canSubmit = Boolean(email && password) && (!TURNSTILE_ENABLED || Boolean(turnstileToken));
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -34,13 +37,14 @@ export function SignInForm() {
       setChallenge(
         await apiFetch<LoginChallenge>("/auth/login", {
           method: "POST",
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, password, turnstileToken }),
         }),
       );
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
+      setTurnstileKey((k) => k + 1);
     }
   }
 
@@ -103,6 +107,7 @@ export function SignInForm() {
           />
         </div>
 
+        <Turnstile key={turnstileKey} onToken={setTurnstileToken} />
         <Button type="submit" className="h-11 w-full text-base font-semibold" disabled={submitting || !canSubmit}>
           {submitting ? "Signing in..." : "Sign In"}
         </Button>

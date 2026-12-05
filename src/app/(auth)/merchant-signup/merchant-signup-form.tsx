@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Turnstile, TURNSTILE_ENABLED } from "@/components/auth/turnstile";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,6 +60,8 @@ export function MerchantSignupForm() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<MerchantSignupForm>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   function set<K extends keyof MerchantSignupForm>(key: K, value: MerchantSignupForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -69,10 +72,11 @@ export function MerchantSignupForm() {
   const step3Valid =
     /\S+@\S+\.\S+/.test(form.contactEmail) && form.contactPhone.trim().length >= 6 && form.mapsUrl.trim().length > 0;
   const step4Valid = form.password.length >= 8 && form.password === form.confirmPassword;
+  const humanChecked = (!TURNSTILE_ENABLED || Boolean(turnstileToken));
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!step1Valid || !step2Valid || !step3Valid || !step4Valid || !form.country) return;
+    if (!step1Valid || !step2Valid || !step3Valid || !step4Valid || !humanChecked || !form.country) return;
 
     setSubmitting(true);
     try {
@@ -86,6 +90,7 @@ export function MerchantSignupForm() {
           contactEmail: form.contactEmail.trim(),
           contactPhone: form.contactPhone.trim(),
           password: form.password,
+          turnstileToken,
           location: {
             address: form.address.trim() || undefined,
             city: form.city.trim() || undefined,
@@ -99,6 +104,7 @@ export function MerchantSignupForm() {
       toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
+      setTurnstileKey((k) => k + 1);
     }
   }
 
@@ -245,12 +251,14 @@ export function MerchantSignupForm() {
                 <p className="text-xs text-destructive">Passwords don&apos;t match.</p>
               )}
             </div>
+            <Turnstile key={turnstileKey} onToken={setTurnstileToken} />
+
             <div className="flex gap-3">
               <Button type="button" variant="outline" className="h-11 gap-1.5" onClick={() => setStep(3)}>
                 <ChevronLeft className="h-4 w-4" />
                 Back
               </Button>
-              <Button type="submit" className="h-11 flex-1 text-base font-semibold" disabled={submitting || !step4Valid}>
+              <Button type="submit" className="h-11 flex-1 text-base font-semibold" disabled={submitting || !step4Valid || !humanChecked}>
                 {submitting ? "Creating account..." : "Create account"}
               </Button>
             </div>
