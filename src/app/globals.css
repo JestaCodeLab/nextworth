@@ -210,3 +210,10 @@
     font-family: var(--font-heading);
   }
 }
+
+/* Glide to in-page anchors, unless the visitor prefers reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

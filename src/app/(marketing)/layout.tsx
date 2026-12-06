@@ -2,7 +2,7 @@
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="min-h-screen scroll-smooth bg-white text-[#0B1533] [color-scheme:light]"
+      className="min-h-screen bg-white text-[#0B1533] [color-scheme:light]"
     >
       {children}
     </div>
