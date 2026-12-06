@@ -189,7 +189,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex h-20 shrink-0 items-center justify-between border-b px-6 sm:px-10">
-        <Link href="/sign-in">
+        <Link href="/">
           <Image src={logoSrc} alt="Nexworth" width={150} height={24} priority />
         </Link>
         <div className="flex items-center gap-3">

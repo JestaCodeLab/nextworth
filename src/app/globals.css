@@ -7,11 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans:
-    "Rethink Sans", "Rethink Sans Fallback", ui-sans-serif, system-ui,
-    sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -147,7 +145,7 @@
    tinted rounded badge, same pattern as the colored icon tiles on dashboard
    stat cards, swapped in via a custom component in
    theme-toast-container.tsx — this block handles the surrounding card
-   chrome. Font family is forced to Rethink Sans (with !important, since
+   chrome. Font family is forced to the app font (with !important, since
    react-toastify's own injected stylesheet otherwise wins the cascade). */
 :root {
   --toastify-toast-width: 420px;
@@ -174,9 +172,7 @@
    default margin (below) zeroed out so the two don't stack. */
 .Toastify__toast {
   gap: 14px;
-  font-family:
-    "Rethink Sans", "Rethink Sans Fallback", ui-sans-serif, system-ui,
-    sans-serif !important;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important;
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
@@ -205,4 +201,12 @@
 .Toastify__toast-icon {
   width: auto;
   margin-inline-end: 0;
+}
+
+/* Page and section headings, in both themes. */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-heading);
+  }
 }

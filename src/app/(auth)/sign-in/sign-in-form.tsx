@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Turnstile, TURNSTILE_ENABLED } from "@/components/auth/turnstile";
 import { Label } from "@/components/ui/label";
 import { IconInput, PasswordInput } from "@/components/auth/icon-input";
-import { SocialButtons } from "@/components/auth/social-buttons";
 import { LoginCodeStep, type LoginChallenge } from "@/components/auth/login-code-step";
 import { apiFetch, ApiError } from "@/lib/api";
 import { onboardingStepPath } from "@/lib/onboarding";
@@ -112,8 +111,6 @@ export function SignInForm() {
           {submitting ? "Signing in..." : "Sign In"}
         </Button>
       </form>
-
-      <SocialButtons variant="in" />
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}

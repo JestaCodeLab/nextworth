@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Rethink_Sans, Geist_Mono } from "next/font/google";
+import { Inter, Space_Grotesk, Geist_Mono } from "next/font/google";
 import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -8,8 +8,13 @@ import { SessionExpiryModal } from "@/components/session-expiry-modal";
 import { SessionProvider } from "@/hooks/use-session";
 import { DEFAULT_OG_IMAGES, SITE_NAME } from "@/lib/seo";
 
-const rethinkSans = Rethink_Sans({
-  variable: "--font-rethink-sans",
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
 });
 
@@ -40,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${rethinkSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${spaceGrotesk.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
