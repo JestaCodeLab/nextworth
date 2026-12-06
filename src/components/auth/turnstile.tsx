@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import Script from "next/script";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -27,7 +27,7 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
-  function render() {
+  const render = useCallback(() => {
     if (!window.turnstile || !container.current || widgetId.current) return;
     widgetId.current = window.turnstile.render(container.current, {
       sitekey: SITE_KEY,
@@ -36,17 +36,19 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
       "expired-callback": () => onToken(""),
       "error-callback": () => onToken(""),
     });
-  }
+  }, [onToken]);
 
-  useEffect(
-    () => () => {
+  // Renders here when the script is already loaded; <Script onReady> covers the
+  // first load. Needed because onReady doesn't fire again when React re-runs
+  // effects, which would otherwise leave the widget removed.
+  useEffect(() => {
+    render();
+    return () => {
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
       onToken("");
-    },
-    // onToken is a state setter, stable for the widget's lifetime.
-    [onToken],
-  );
+    };
+  }, [render, onToken]);
 
   if (!SITE_KEY) return null;
 
